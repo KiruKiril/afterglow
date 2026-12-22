@@ -19,11 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.autosaveName = "Abendrot"
+        item.autosaveName = "Afterglow"
         item.button?.target = self
         item.button?.action = #selector(clicked)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        item.button?.toolTip = "Abendrot – Rechtsklick schaltet um"
+        item.button?.toolTip = "Afterglow – right-click to toggle"
 
         let host = NSHostingController(rootView: PanelView(model: model))
         host.sizingOptions = .preferredContentSize
@@ -39,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Erneutes Öffnen zeigt das Fenster, auch wenn das Symbol hinter der Notch verschwindet.
+    /// Opening the app again shows the panel, even if the icon is hidden behind the notch.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showPanel()
         return false
@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateIcon() {
         let image = NSImage(systemSymbolName: model.isOn ? "sun.horizon.fill" : "sun.horizon",
-                            accessibilityDescription: model.isOn ? "Abendrot, Filter an" : "Abendrot, Filter aus")
+                            accessibilityDescription: model.isOn ? "Afterglow, filter on" : "Afterglow, filter off")
         image?.isTemplate = true
         item?.button?.image = image
     }

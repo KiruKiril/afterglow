@@ -7,16 +7,16 @@ enum AutoMode: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .off: "Manuell"
-        case .sun: "Sonne"
-        case .times: "Uhrzeit"
+        case .off: "Manual"
+        case .sun: "Sun"
+        case .times: "Schedule"
         }
     }
 }
 
 @MainActor @Observable
 final class Model {
-    // Einstellungen
+    // Settings
     var strength: Double { didSet { store.set(strength, forKey: "strength"); update(animated: false) } }
     var mode: AutoMode { didSet { store.set(mode.rawValue, forKey: "mode"); override = nil; update() } }
     var startMinute: Int { didSet { store.set(startMinute, forKey: "start"); override = nil; update() } }
@@ -24,17 +24,17 @@ final class Model {
     var softFade: Bool { didSet { store.set(softFade, forKey: "softFade"); update() } }
     private var manualOn: Bool { didSet { store.set(manualOn, forKey: "manualOn") } }
 
-    // Zustand
+    // State
     private(set) var isOn = false
     private(set) var night: Night?
     private(set) var place: Place?
     private(set) var filterFailed = false
     private(set) var loginError: String?
     private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
-    /// Beim Ziehen am Regler die Wirkung zeigen, auch wenn der Filter gerade aus ist.
+    /// Show the effect while dragging the slider, even if the filter is off.
     var previewing = false { didSet { if previewing != oldValue { update() } } }
 
-    /// Von Hand umgeschaltet: gilt, bis die laufende bzw. nächste Nacht endet.
+    /// Switched by hand: applies until the current or next night ends.
     private struct Override { var on: Bool; var until: Date }
     private var override: Override?
 
@@ -91,11 +91,11 @@ final class Model {
     }
 
     var status: String {
-        if mode == .off { return isOn ? "Aktiv" : "Aus" }
-        guard let night else { return isOn ? "Aktiv" : "Aus" }
+        if mode == .off { return isOn ? "On" : "Off" }
+        guard let night else { return isOn ? "On" : "Off" }
         let time = { (d: Date) in d.formatted(date: .omitted, time: .shortened) }
-        if isOn { return "Aktiv bis \(time(night.end))" }
-        return night.contains(.now) ? "Pausiert bis \(time(night.end))" : "Startet um \(time(night.start))"
+        if isOn { return "On until \(time(night.end))" }
+        return night.contains(.now) ? "Paused until \(time(night.end))" : "Starts at \(time(night.start))"
     }
 
     func setLaunchAtLogin(_ on: Bool) {
@@ -108,18 +108,18 @@ final class Model {
         let status = SMAppService.mainApp.status
         launchAtLogin = status == .enabled
         if on, status == .requiresApproval {
-            loginError = "Bitte in den Systemeinstellungen unter „Anmeldeobjekte“ erlauben."
+            loginError = "Please allow Afterglow in System Settings under Login Items."
         }
     }
 
-    // MARK: Ablauf
+    // MARK: Updates
 
     private func observe(_ center: NotificationCenter, _ name: Notification.Name) {
         center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.place = Place.fromTimeZone()
                 self?.tick()
-                // Direkt nach dem Aufwachen überschreibt macOS die Tabellen teils noch einmal.
+                // Right after wake, macOS sometimes overwrites the tables once more.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { MainActor.assumeIsolated { self?.tick() } }
             }
         }
@@ -154,7 +154,7 @@ final class Model {
         onChange()
     }
 
-    /// Umschalten läuft über 0,6 s, damit der Bildschirm nicht springt.
+    /// Switching takes 0.6 s so the screen doesn't jump.
     private func move(to target: Double, animated: Bool) {
         animation?.invalidate()
         animation = nil

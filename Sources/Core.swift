@@ -1,18 +1,18 @@
 import Foundation
 
-/// Wie stark jeder Farbkanal bei einer bestimmten Filterstärke durchkommt.
+/// How much of each color channel passes at a given filter strength.
 struct ChannelGains: Equatable {
     var green: Double
     var blue: Double
 
-    /// `strength` 0 = neutral, 1 = reines Rot. Blau fällt zuerst weg, Grün später.
+    /// `strength` 0 = neutral, 1 = pure red. Blue drops out first, green later.
     init(strength: Double) {
         let s = min(max(strength, 0), 1)
         blue = pow(max(0, 1 - s / 0.8), 1.4)
         green = 1 - pow(s, 1.5)
     }
 
-    /// Um wie viel der blaue Kanal gedimmt ist (Gammawert in Lichtmenge umgerechnet).
+    /// How much the blue channel is dimmed (gamma value converted to light output).
     var blueReduction: Double { 1 - pow(blue, 2.2) }
 }
 
@@ -22,7 +22,7 @@ struct Night: Equatable {
 
     func contains(_ date: Date) -> Bool { date >= start && date < end }
 
-    /// 0…1: blendet nach `start` ein und vor `end` wieder aus.
+    /// 0…1: fades in after `start` and back out before `end`.
     func level(at date: Date, fade: TimeInterval) -> Double {
         guard contains(date) else { return 0 }
         let f = min(fade, end.timeIntervalSince(start) / 2)
@@ -32,7 +32,7 @@ struct Night: Equatable {
 }
 
 enum Schedule {
-    /// Laufende oder nächste Nacht mit festen Uhrzeiten (Minuten seit Mitternacht).
+    /// Current or next night with fixed times (minutes since midnight).
     static func night(at now: Date, startMinute: Int, endMinute: Int, calendar: Calendar = .current) -> Night {
         pick(at: now, calendar: calendar) { day in
             let next = calendar.date(byAdding: .day, value: 1, to: day)!
@@ -41,7 +41,7 @@ enum Schedule {
         }!
     }
 
-    /// Laufende oder nächste Nacht von Sonnenuntergang bis Sonnenaufgang. `nil` bei Polartag/-nacht.
+    /// Current or next night from sunset to sunrise. `nil` during polar day or night.
     static func night(at now: Date, place: Place, calendar: Calendar = .current) -> Night? {
         pick(at: now, calendar: calendar) { day in
             let next = calendar.date(byAdding: .day, value: 1, to: day)!
@@ -64,7 +64,7 @@ enum Schedule {
     }
 }
 
-/// Ungefährer Standort aus der Zeitzone. Braucht keine Ortungsfreigabe.
+/// Approximate location from the time zone. Needs no location permission.
 struct Place: Equatable {
     var latitude: Double
     var longitude: Double
@@ -81,7 +81,7 @@ struct Place: Equatable {
         return nil
     }
 
-    /// ISO 6709, z. B. "+4723+00832" oder "+404251-0740023".
+    /// ISO 6709, e.g. "+4723+00832" or "+404251-0740023".
     static func coordinates(_ s: String) -> (Double, Double)? {
         guard let split = s.dropFirst().firstIndex(where: { $0 == "+" || $0 == "-" }) else { return nil }
         func parse(_ part: Substring, degreeDigits: Int) -> Double? {
@@ -99,7 +99,7 @@ struct Place: Equatable {
 enum Sun {
     enum Event { case rise, set }
 
-    /// Sonnenauf-/-untergang nach der NOAA-Näherung, auf etwa ein bis zwei Minuten genau.
+    /// Sunrise and sunset using the NOAA approximation, accurate to a minute or two.
     static func event(_ event: Event, on day: Date, place: Place, calendar: Calendar) -> Date? {
         let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)!
         let c = calendar.dateComponents([.year, .month, .day], from: noon)

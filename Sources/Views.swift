@@ -26,11 +26,11 @@ struct PanelView: View {
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Abendrot").font(.headline)
+                Text("Afterglow").font(.headline)
                 Text(model.status).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             }
             Spacer()
-            Toggle("Rotfilter", isOn: Binding(get: { model.isOn }, set: { _ in model.toggle() }))
+            Toggle("Red filter", isOn: Binding(get: { model.isOn }, set: { _ in model.toggle() }))
                 .toggleStyle(.switch).labelsHidden().controlSize(.large)
         }
     }
@@ -38,7 +38,7 @@ struct PanelView: View {
     private var strength: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Stärke").font(.subheadline.weight(.medium))
+                Text("Strength").font(.subheadline.weight(.medium))
                 Spacer()
                 Text(model.strength, format: .percent.precision(.fractionLength(0)))
                     .font(.title3.weight(.semibold)).monospacedDigit()
@@ -46,12 +46,12 @@ struct PanelView: View {
             WarmthSlider(value: $model.strength, dragging: $model.previewing)
             HStack(spacing: 8) {
                 preset("Warm", 0.35)
-                preset("Abend", 0.65)
-                preset("Nur Rot", 1)
+                preset("Evening", 0.65)
+                preset("Red Only", 1)
             }
             Text(model.filterFailed
-                 ? "macOS hat den Filter für mindestens ein Display abgelehnt."
-                 : "Dimmt den blauen Kanal um \(ChannelGains(strength: model.strength).blueReduction.formatted(.percent.precision(.fractionLength(0))))")
+                 ? "macOS rejected the filter for at least one display."
+                 : "Dims the blue channel by \(ChannelGains(strength: model.strength).blueReduction.formatted(.percent.precision(.fractionLength(0))))")
                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
         }
     }
@@ -73,15 +73,15 @@ struct PanelView: View {
 
     private var automatic: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Automatik").font(.subheadline.weight(.medium))
-            Picker("Automatik", selection: $model.mode) {
+            Text("Automatic").font(.subheadline.weight(.medium))
+            Picker("Automatic", selection: $model.mode) {
                 ForEach(AutoMode.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden().fullWidthSegments()
 
             switch model.mode {
             case .off:
-                Text("Du schaltest selbst ein und aus.").font(.caption).foregroundStyle(.secondary)
+                Text("You turn the filter on and off yourself.").font(.caption).foregroundStyle(.secondary)
             case .sun:
                 if let place = model.place, let night = model.night {
                     HStack {
@@ -90,31 +90,31 @@ struct PanelView: View {
                         Label(night.end.formatted(date: .omitted, time: .shortened), systemImage: "sunrise")
                     }
                     .monospacedDigit()
-                    Text("Sonnenzeiten für \(place.name), laut Zeitzone deines Macs.")
+                    Text("Sun times for \(place.name), based on your time zone.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             case .times:
                 HStack {
-                    DatePicker("Von", selection: minutes($model.startMinute), displayedComponents: .hourAndMinute)
+                    DatePicker("From", selection: minutes($model.startMinute), displayedComponents: .hourAndMinute)
                     Spacer()
-                    DatePicker("Bis", selection: minutes($model.endMinute), displayedComponents: .hourAndMinute)
+                    DatePicker("To", selection: minutes($model.endMinute), displayedComponents: .hourAndMinute)
                 }
                 .datePickerStyle(.field)
             }
             if model.mode != .off {
-                settingRow("30 Minuten sanft überblenden", $model.softFade)
+                settingRow("Fade over 30 minutes", $model.softFade)
             }
         }
     }
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 10) {
-            settingRow("Beim Anmelden starten",
+            settingRow("Launch at login",
                        Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
             if let error = model.loginError {
                 Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
-            Button("Abendrot beenden") { NSApp.terminate(nil) }
+            Button("Quit Afterglow") { NSApp.terminate(nil) }
                 .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut("q")
         }
     }
@@ -138,7 +138,7 @@ struct PanelView: View {
     }
 }
 
-/// Regler, dessen Spur zeigt, wie Weiß bei der jeweiligen Stärke aussieht.
+/// Slider whose track shows what white looks like at each strength.
 struct WarmthSlider: View {
     @Binding var value: Double
     @Binding var dragging: Bool
@@ -172,12 +172,12 @@ struct WarmthSlider: View {
             .animation(.snappy(duration: 0.15), value: dragging)
         }
         .frame(height: height)
-        .accessibilityRepresentation { Slider(value: $value, in: 0...1, step: 0.05) { Text("Stärke") } }
+        .accessibilityRepresentation { Slider(value: $value, in: 0...1, step: 0.05) { Text("Strength") } }
     }
 }
 
 private extension View {
-    /// Vor macOS 26 bleibt die Auswahl so breit wie ihr Inhalt.
+    /// Before macOS 26 the picker stays as wide as its content.
     @ViewBuilder func fullWidthSegments() -> some View {
         if #available(macOS 26, *) { buttonSizing(.flexible) } else { self }
     }

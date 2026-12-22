@@ -1,5 +1,5 @@
 import AppKit
-// Zeichnet das App-Symbol: untergehende Sonne über dem Horizont.
+// Draws the app icon: a setting sun above the horizon.
 let out = CommandLine.arguments[1]
 func png(_ px: Int) -> Data {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,

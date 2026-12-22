@@ -1,7 +1,7 @@
 import AppKit
 
-/// Schreibt den Rotfilter in die Farbtabellen aller Displays.
-/// macOS setzt die Tabellen von selbst zurück, sobald der Prozess endet, auch bei einem Absturz.
+/// Writes the red filter into the color tables of all displays.
+/// macOS resets the tables by itself when the process ends, even after a crash.
 @MainActor
 final class DisplayFilter {
     private struct Table { var red, green, blue: [CGGammaValue] }
@@ -17,7 +17,7 @@ final class DisplayFilter {
         write()
     }
 
-    /// Nach Aufwachen o. Ä.: macOS kann die Tabellen verworfen haben.
+    /// After wake and similar events, macOS may have discarded the tables.
     func refresh() {
         if Set(Self.displays()) != Set(base.keys) { captureBase() }
         if strength > 0 { write() }
